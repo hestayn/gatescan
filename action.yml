@@ -35,25 +35,28 @@ runs:
       shell: bash
       env:
         GATESCAN_LICENSE_KEY: ${{ inputs.license-key }}
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_REPORT_PATH: ${{ inputs.report-path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_BRAND: ${{ inputs.brand }}
       run: |
-        TARGET_ARGS=""
-        if [ -n "${{ inputs.file }}" ]; then
-          TARGET_ARGS="--file ${{ inputs.file }}"
-        elif [ -n "${{ inputs.url }}" ]; then
-          TARGET_ARGS="${{ inputs.url }}"
+        set -euo pipefail
+        ARGS=()
+        if [ -n "$INPUT_FILE" ]; then
+          ARGS+=(--file "$INPUT_FILE")
+        elif [ -n "$INPUT_URL" ]; then
+          ARGS+=("$INPUT_URL")
         else
-          echo "Error: Provide either 'url' or 'file' input."
+          echo "Error: Provide either 'url' or 'file' input." >&2
           exit 2
         fi
-        BRAND_ARGS=""
-        if [ -n "${{ inputs.brand }}" ]; then
-          BRAND_ARGS="--brand \"${{ inputs.brand }}\""
+        ARGS+=(--format "$INPUT_FORMAT" --out "$INPUT_REPORT_PATH" --fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_BRAND" ]; then
+          ARGS+=(--brand "$INPUT_BRAND")
         fi
-        eval node "${{ github.action_path }}/bin/gatescan.js" $TARGET_ARGS \
-          --format "${{ inputs.format }}" \
-          --out "${{ inputs.report-path }}" \
-          --fail-on "${{ inputs.fail-on }}" \
-          $BRAND_ARGS
-        if [ "${{ inputs.format }}" = "markdown" ]; then
-          cat "${{ inputs.report-path }}" >> "$GITHUB_STEP_SUMMARY"
+        node "${{ github.action_path }}/bin/gatescan.js" "${ARGS[@]}"
+        if [ "$INPUT_FORMAT" = "markdown" ] && [ -f "$INPUT_REPORT_PATH" ]; then
+          cat "$INPUT_REPORT_PATH" >> "$GITHUB_STEP_SUMMARY"
         fi

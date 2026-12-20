@@ -49,21 +49,38 @@ async function main() {
   let licenseKey = process.env.GATESCAN_LICENSE_KEY || null;
   let brand = null;
 
+  const requireValue = (flag, idx) => {
+    const val = args[idx + 1];
+    if (!val || val.startsWith('-')) {
+      console.error(`Error: Missing value for ${flag}`);
+      process.exit(2);
+    }
+    return val;
+  };
+
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === '--file') filePath = args[++i];
-    else if (a === '--urls') urlsPath = args[++i];
-    else if (a === '--format') format = args[++i];
-    else if (a === '--out') outPath = args[++i];
-    else if (a === '--out-dir') outDir = args[++i];
-    else if (a === '--fail-on') failOn = args[++i];
-    else if (a === '--license-key') licenseKey = args[++i];
-    else if (a === '--brand') brand = args[++i];
+    if (a === '--file') { filePath = requireValue(a, i); i++; }
+    else if (a === '--urls') { urlsPath = requireValue(a, i); i++; }
+    else if (a === '--format') { format = requireValue(a, i); i++; }
+    else if (a === '--out') { outPath = requireValue(a, i); i++; }
+    else if (a === '--out-dir') { outDir = requireValue(a, i); i++; }
+    else if (a === '--fail-on') { failOn = requireValue(a, i); i++; }
+    else if (a === '--license-key') { licenseKey = requireValue(a, i); i++; }
+    else if (a === '--brand') { brand = requireValue(a, i); i++; }
     else if (!a.startsWith('-')) targetUrl = a;
+    else {
+      console.error(`Error: Unknown option "${a}". Run with --help for usage.`);
+      process.exit(2);
+    }
   }
 
   if (!['terminal', 'json', 'markdown', 'html'].includes(format)) {
     console.error(`Error: Unsupported --format "${format}". Use terminal, json, markdown, or html.`);
+    process.exit(2);
+  }
+  if (!['critical', 'high', 'none'].includes(failOn)) {
+    console.error(`Error: Unsupported --fail-on "${failOn}". Use critical, high, or none.`);
     process.exit(2);
   }
 

@@ -35,14 +35,14 @@ const CONSENT_MODE_DEFAULT_DENIED_RE = /gtag\s*\(\s*['"]consent['"]\s*,\s*['"]de
 const CMP_GATE_ATTR_RE = /\b(?:type\s*=\s*['"]text\/plain['"]|data-cookiecategory|data-cookieconsent|data-consent|data-category|data-uc-allowed|data-cmp-ab)\b/i;
 
 function getAttr(tag, attrName) {
-  const re = new RegExp(`\\b${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i');
+  const re = new RegExp(`(?:^|\\s)${attrName}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i');
   const m = tag.match(re);
   if (!m) return null;
   return (m[1] ?? m[2] ?? m[3] ?? '').trim();
 }
 
 function hasAttr(tag, attrName) {
-  const re = new RegExp(`\\b${attrName}(?:\\s*=|\\s|>|\\/)`, 'i');
+  const re = new RegExp(`(?:^|\\s)${attrName}(?:\\s*=|\\s|>|\\/)`, 'i');
   return re.test(tag);
 }
 
@@ -377,7 +377,11 @@ export async function scanUrl(url, { timeoutMs = 15000 } = {}) {
         'Accept': 'text/html,application/xhtml+xml'
       }
     });
-    const html = await res.text();
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType && !/html|xhtml|xml|text\/plain/i.test(contentType)) {
+      throw new Error(`Target returned non-HTML content-type: ${contentType}`);
+    }
+    const html = (await res.text()).slice(0, 5_000_000);
     const setCookies = typeof res.headers.getSetCookie === 'function'
       ? res.headers.getSetCookie()
       : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
