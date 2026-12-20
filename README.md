@@ -26,6 +26,12 @@ Unlock multi-client batch scanning (`--urls`) and white-label HTML agency report
 ```bash
 GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx github:hestayn/gatescan --urls clients.txt --out-dir ./reports --brand "Your Agency"
 ```
+- **Batch CI exit codes:** With `--fail-on critical` or `--fail-on high`, unreachable/failed URLs also fail the run (exit code `1`) and a scan/error summary is printed at the end. With `--fail-on none`, the exit code remains `0`.
+- **Report filenames:** Slugs combine hostname and path (e.g. `site_com_checkout.html`), capped at 80 characters, with `-2`, `-3`, etc. appended on collisions.
+
+## Network & Security Notes
+- Only `http:` and `https:` schemes are accepted (including across redirects); requests enforce a 15 s timeout, max 5 redirects with loop detection, and a 5 MB streaming response body limit.
+- **Local / Private IPs (SSRF):** By design as a local developer CLI and CI tool, GateScan allows scanning `localhost` and private/internal staging IPs. Do not wrap `scanUrl` in an untrusted public web endpoint without adding your own SSRF allowlist/blocklist.
 
 ## GitHub Action
 ```yaml
