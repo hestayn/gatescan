@@ -360,32 +360,102 @@ export function analyzeHtml({ url = 'local-file', html, setCookies = [], status 
   };
 }
 
-export async function scanUrl(url, { timeoutMs = 15000 } = {}) {
-  const parsed = new URL(url);
-  if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new Error(`Unsupported protocol: ${parsed.protocol}`);
+async function readBodyWithLimit(res, maxBytes) {
+  const contentLength = Number(res.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    if (res.body && typeof res.body.cancel === 'function') {
+      await res.body.cancel().catch(() => {});
+    }
+    throw new Error(`Response body exceeds limit (${contentLength} > ${maxBytes} bytes)`);
   }
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    const text = await res.text();
+    if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+      throw new Error(`Response body exceeds limit (${maxBytes} bytes)`);
+    }
+    return text;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new Error(`Response body exceeds limit (${maxBytes} bytes)`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+export async function scanUrl(url, { timeoutMs = 15000, maxRedirects = 5, maxBytes = 5_000_000 } = {}) {
+  let currentUrl = new URL(url);
+  if (!['http:', 'https:'].includes(currentUrl.protocol)) {
+    throw new Error(`Unsupported protocol: ${currentUrl.protocol}`);
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const visited = new Set([currentUrl.toString()]);
+  const allSetCookies = [];
+
   try {
-    const res = await fetch(parsed.toString(), {
-      method: 'GET',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'GateScan/0.1 (+https://github.com/hestayn/gatescan)',
-        'Accept': 'text/html,application/xhtml+xml'
+    let redirects = 0;
+    while (true) {
+      const res = await fetch(currentUrl.toString(), {
+        method: 'GET',
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'GateScan/0.2.1 (+https://github.com/hestayn/gatescan)',
+          'Accept': 'text/html,application/xhtml+xml'
+        }
+      });
+
+      const hopCookies = typeof res.headers.getSetCookie === 'function'
+        ? res.headers.getSetCookie()
+        : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
+      allSetCookies.push(...hopCookies);
+
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        if (res.body && typeof res.body.cancel === 'function') {
+          await res.body.cancel().catch(() => {});
+        }
+        redirects++;
+        if (redirects > maxRedirects) {
+          throw new Error(`Too many redirects (max ${maxRedirects})`);
+        }
+        const nextUrl = new URL(res.headers.get('location'), currentUrl);
+        if (!['http:', 'https:'].includes(nextUrl.protocol)) {
+          throw new Error(`Unsupported redirect protocol: ${nextUrl.protocol}`);
+        }
+        const nextStr = nextUrl.toString();
+        if (visited.has(nextStr)) {
+          throw new Error(`Redirect loop detected: ${nextStr}`);
+        }
+        visited.add(nextStr);
+        currentUrl = nextUrl;
+        continue;
       }
-    });
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType && !/html|xhtml|xml|text\/plain/i.test(contentType)) {
-      throw new Error(`Target returned non-HTML content-type: ${contentType}`);
+
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType && !/html|xhtml|xml|text\/plain/i.test(contentType)) {
+        if (res.body && typeof res.body.cancel === 'function') {
+          await res.body.cancel().catch(() => {});
+        }
+        throw new Error(`Target returned non-HTML content-type: ${contentType}`);
+      }
+
+      const html = await readBodyWithLimit(res, maxBytes);
+      return analyzeHtml({ url: currentUrl.toString(), html, setCookies: allSetCookies, status: res.status });
     }
-    const html = (await res.text()).slice(0, 5_000_000);
-    const setCookies = typeof res.headers.getSetCookie === 'function'
-      ? res.headers.getSetCookie()
-      : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
-    return analyzeHtml({ url: res.url || url, html, setCookies, status: res.status });
   } finally {
     clearTimeout(timer);
   }
