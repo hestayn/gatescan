@@ -5,7 +5,6 @@
 > *Evidence scanner & copy-paste code patch generator — Not an overlay, not legal advice.*
 
 - **Website & Browser Demo:** https://hestayn.github.io/gatescan/
-- **Pro Agency License ($149 one-time):** https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt
 
 ## Why GateScan?
 - **Pre-Consent Pixel & Cookie Leaks:** Detects non-essential `Set-Cookie` headers (`_ga`, `_fbp`, `_ttp`, `hubspotutk`, etc.) and ungated GTM / Meta / TikTok / Hotjar / Clarity / LinkedIn / HubSpot scripts firing before user consent or Google Consent Mode v2 `default: denied`.
@@ -20,18 +19,18 @@ npx github:hestayn/gatescan https://example.com --format html --out audit-report
 npx github:hestayn/gatescan https://example.com --format markdown --fail-on critical
 ```
 
-## Pro Agency Mode (Commercial License Key)
-Unlock multi-client batch scanning (`--urls`) and white-label HTML agency reports (`--brand`):
-- **Get Commercial Agency License ($149 one-time, instant key):** [Buy on Polar](https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt)
+## Batch Scanning, White-Label Reports & Agency Services
+All source code in this repository is open source under the MIT License. Multi-client batch scanning (`--urls`) and white-label HTML reports (`--brand`) are gated behind a simple client-side key-format flag (`GSCAN-...`, honor-system / format check only — no cryptographic or online verification):
 ```bash
 GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx github:hestayn/gatescan --urls clients.txt --out-dir ./reports --brand "Your Agency"
 ```
+- **Need turnkey agency audit, white-label setup, or remediation support?** We offer paid agency audit & integration services (see [hestayn.github.io/gatescan](https://hestayn.github.io/gatescan/)).
 - **Batch CI exit codes:** With `--fail-on critical` or `--fail-on high`, unreachable/failed URLs also fail the run (exit code `1`) and a scan/error summary is printed at the end. With `--fail-on none`, the exit code remains `0`.
 - **Report filenames:** Slugs combine hostname and path (e.g. `site_com_checkout.html`), capped at 80 characters, with `-2`, `-3`, etc. appended on collisions.
 
 ## Network & Security Notes
 - Only `http:` and `https:` schemes are accepted (including across redirects); requests enforce a 15 s timeout, max 5 redirects with loop detection, and a 5 MB streaming response body limit.
-- **Local / Private IPs (SSRF):** By design as a local developer CLI and CI tool, GateScan allows scanning `localhost` and private/internal staging IPs. Do not wrap `scanUrl` in an untrusted public web endpoint without adding your own SSRF allowlist/blocklist.
+- **Local / Private IPs (SSRF):** By design as a local developer CLI and CI tool, `scanUrl` allows scanning `localhost` and private/internal staging IPs by default (`blockPrivateIps: false`). If you call `scanUrl` from a server or untrusted web endpoint, pass `{ blockPrivateIps: true }` to block loopback, RFC1918, link-local, CGNAT, and private IPv6 addresses across both initial URLs and redirects.
 
 ## GitHub Action
 ```yaml
@@ -42,4 +41,4 @@ GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx github:hestayn/gatescan --urls clients.
 ```
 
 ## License
-MIT (Core CLI & Public GitHub Action). Commercial Pro Agency features unlocked via `GSCAN-` license key.
+MIT — see [LICENSE](./LICENSE).
