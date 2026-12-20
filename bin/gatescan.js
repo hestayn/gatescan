@@ -9,7 +9,7 @@ function isValidProKey(key) {
 }
 
 function printHelp() {
-  console.log(`GateScan v0.2.0 — EAA/WCAG 2.2 + Pre-Consent Pixel Compliance CLI
+  console.log(`GateScan v0.2.1 — EAA/WCAG 2.2 + Pre-Consent Pixel Compliance CLI
 
 Usage:
   gatescan <url> [options]
@@ -23,12 +23,17 @@ Options:
   --fail-on <critical|high|none>          Exit code 1 threshold for CI (default: none)
   --license-key <GSCAN-...>               Commercial Pro License Key (or env GATESCAN_LICENSE_KEY)
   --brand <Agency Name>                   White-label report title/footer (requires Pro license key)
+  -v, --version                           Show version
   -h, --help                              Show help
 `);
 }
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.includes('-v') || args.includes('--version')) {
+    console.log('gatescan v0.2.1');
+    process.exit(0);
+  }
   if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
     printHelp();
     process.exit(0);
@@ -55,6 +60,11 @@ async function main() {
     else if (a === '--license-key') licenseKey = args[++i];
     else if (a === '--brand') brand = args[++i];
     else if (!a.startsWith('-')) targetUrl = a;
+  }
+
+  if (!['terminal', 'json', 'markdown', 'html'].includes(format)) {
+    console.error(`Error: Unsupported --format "${format}". Use terminal, json, markdown, or html.`);
+    process.exit(2);
   }
 
   const proUnlocked = isValidProKey(licenseKey);

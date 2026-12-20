@@ -1,12 +1,20 @@
 {
   "name": "gatescan",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Zero-dependency EAA/WCAG 2.2 + Pre-Consent Pixel Compliance Engine for developers & agencies. Evidence scanner + copy-paste code patches.",
   "type": "module",
   "bin": {
     "gatescan": "./bin/gatescan.js"
   },
   "main": "./src/scanner.js",
+  "homepage": "https://hestayn.github.io/gatescan/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hestayn/gatescan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hestayn/gatescan/issues"
+  },
   "scripts": {
     "test": "node --test test/scanner.test.js"
   },

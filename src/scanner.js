@@ -348,7 +348,7 @@ export function analyzeHtml({ url = 'local-file', html, setCookies = [], status 
 
   return {
     tool: 'GateScan',
-    version: '0.1.0',
+    version: '0.2.1',
     scannedAt: new Date().toISOString(),
     target: url,
     httpStatus: status,

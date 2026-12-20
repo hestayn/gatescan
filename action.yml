@@ -15,14 +15,26 @@ inputs:
     required: false
     default: 'critical'
   report-path:
-    description: 'Path to save Markdown report'
+    description: 'Path to save Markdown or HTML report'
     required: false
     default: 'gatescan-report.md'
+  format:
+    description: 'Output format (markdown, html, json, terminal)'
+    required: false
+    default: 'markdown'
+  license-key:
+    description: 'Optional GateScan Pro license key (GSCAN-...)'
+    required: false
+  brand:
+    description: 'Optional white-label agency name for HTML reports (requires license-key)'
+    required: false
 runs:
   using: 'composite'
   steps:
     - name: Run GateScan
       shell: bash
+      env:
+        GATESCAN_LICENSE_KEY: ${{ inputs.license-key }}
       run: |
         TARGET_ARGS=""
         if [ -n "${{ inputs.file }}" ]; then
@@ -33,8 +45,15 @@ runs:
           echo "Error: Provide either 'url' or 'file' input."
           exit 2
         fi
-        node "${{ github.action_path }}/bin/gatescan.js" $TARGET_ARGS \
-          --format markdown \
+        BRAND_ARGS=""
+        if [ -n "${{ inputs.brand }}" ]; then
+          BRAND_ARGS="--brand \"${{ inputs.brand }}\""
+        fi
+        eval node "${{ github.action_path }}/bin/gatescan.js" $TARGET_ARGS \
+          --format "${{ inputs.format }}" \
           --out "${{ inputs.report-path }}" \
-          --fail-on "${{ inputs.fail-on }}"
-        cat "${{ inputs.report-path }}" >> "$GITHUB_STEP_SUMMARY"
+          --fail-on "${{ inputs.fail-on }}" \
+          $BRAND_ARGS
+        if [ "${{ inputs.format }}" = "markdown" ]; then
+          cat "${{ inputs.report-path }}" >> "$GITHUB_STEP_SUMMARY"
+        fi

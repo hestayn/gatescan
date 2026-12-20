@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GateScan — EAA/WCAG 2.2 &amp; Pre-Consent Pixel Scanner</title>
   <meta name="description" content="Zero-dependency Node.js CLI and GitHub Action for detecting pre-consent tracking leaks and EAA/WCAG 2.2 accessibility regressions with copy-paste code patches.">
+  <meta property="og:title" content="GateScan — EAA/WCAG 2.2 &amp; Pre-Consent Pixel Scanner">
+  <meta property="og:description" content="Catch ungated GTM/Meta/Hotjar trackers and WCAG 2.2 regressions locally or in GitHub Actions with copy-paste code patches.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hestayn.github.io/gatescan/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23006d87'/%3E%3Cpath d='M16 6l8 3.5v6.5c0 5.2-3.4 9-8 10.5-4.6-1.5-8-5.3-8-10.5V9.5L16 6z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M12.5 16.2l2.3 2.3 4.8-5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     :root {
       --bg: #ffffff;
@@ -92,6 +98,15 @@
       font-size: 0.9rem; color: var(--ink-strong); overflow-x: auto;
     }
     .cmd code { white-space: nowrap; }
+    .copy-btn {
+      background: var(--bg); color: var(--ink); border: 1px solid #d1d5db;
+      border-radius: 4px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .copy-btn:hover { background: #eef2f7; }
+    .faq-item { margin-bottom: 18px; }
+    .faq-item h3 { font-size: 1.02rem; margin: 0 0 4px; }
+    .faq-item p { margin: 0; color: #4b5563; font-size: 0.94rem; }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
     .btn {
       display: inline-block; padding: 11px 20px; border-radius: 6px;
@@ -176,7 +191,7 @@
 
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="site-name" href="./">GateScan <span>v0.2.0</span></a>
+      <a class="site-name" href="./">GateScan <span>v0.2.1</span></a>
       <nav class="topnav" aria-label="Primary">
         <a href="#checks">What It Checks</a>
         <a href="#demo">Try Locally</a>
@@ -195,7 +210,8 @@
         Accessibility overlays do not fix source markup, and consent banners often fail silently while GTM or Meta Pixel still fire on load. GateScan inspects HTTP headers and HTML locally or in your GitHub runner and outputs copy-paste code patches.
       </p>
       <div class="cmd">
-        <code>npx github:hestayn/gatescan https://your-site.eu --format html --out audit.html</code>
+        <code id="hero-cmd">npx github:hestayn/gatescan https://your-site.eu --format html --out audit.html</code>
+        <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
       </div>
       <div class="actions">
         <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener">Buy Pro Agency License — $149</a>
@@ -254,10 +270,21 @@
     <section id="ci" class="block">
       <h2>Add to GitHub Actions</h2>
       <p class="sec-intro">Fails pull requests on critical compliance regressions and posts a Markdown summary directly to the PR.</p>
-      <pre class="codeblock">- uses: hestayn/gatescan@v0.2.0
+      <pre class="codeblock">- uses: hestayn/gatescan@v0.2.1
   with:
     url: https://staging.your-store.eu
     fail-on: critical</pre>
+      <h3 style="margin:24px 0 8px;font-size:1.05rem;">Sample Terminal Output</h3>
+      <pre class="codeblock">============================================================
+ GateScan v0.2.1 — EAA/WCAG 2.2 + Pre-Consent Pixel Audit
+============================================================
+ Target   : https://example-store.eu
+ Score    : 36/100 (Grade D)
+ Findings : 3 CRITICAL | 1 HIGH | 0 MEDIUM
+------------------------------------------------------------
+[CRITICAL] GDPR-PRECONSENT-GTM (Pre-Consent Privacy)
+  Issue   : Google Tag Manager loads before Consent Mode v2 default-denied
+  Fix     : Insert gtag('consent', 'default', { ad_storage: 'denied', ... })</pre>
     </section>
 
     <section id="pricing" class="block" aria-labelledby="pricing-heading">
@@ -291,6 +318,22 @@
         </div>
       </div>
     </section>
+
+    <section id="faq" class="block" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <h3>Does GateScan send client URLs or HTML to your servers?</h3>
+        <p>No. GateScan runs 100% locally on your machine or inside your own GitHub Actions runner with zero external telemetry or cloud lock-in.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What is the difference between Core ($0) and Pro ($149)?</h3>
+        <p>Core (MIT) scans single URLs and public repositories. Pro is a one-time commercial agency license (covering all v0.x and v1.x releases) that unlocks multi-client batch scanning (<code>--urls</code>), white-label HTML reports (<code>--brand</code>), and private CI usage.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is this an accessibility overlay or legal advice?</h3>
+        <p>Neither. Overlays do not fix underlying markup. GateScan produces reproducible technical evidence and copy-paste developer patches for your engineering team.</p>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap">
@@ -299,6 +342,14 @@
   </footer>
 
   <script>
+    document.getElementById('copy-cmd').addEventListener('click', async () => {
+      const btn = document.getElementById('copy-cmd');
+      try {
+        await navigator.clipboard.writeText(document.getElementById('hero-cmd').textContent);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+      } catch { btn.textContent = 'Select'; }
+    });
     document.getElementById('run-scan').addEventListener('click', () => {
       const html = document.getElementById('html-input').value;
       const out = document.getElementById('scan-output');
