@@ -358,7 +358,7 @@ export function analyzeHtml({ url = 'local-file', html, setCookies = [], status 
     grade: score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 55 ? 'C' : score >= 35 ? 'D' : 'F',
     counts,
     findings,
-    disclaimer: 'Technical evidence scan only (static HTML & HTTP headers). Not legal advice.'
+    disclaimer: 'Technical evidence scan only (static HTML & HTTP headers — tags loaded dynamically via JavaScript, GTM containers, or SPA bundles are not detected). Not legal advice.'
   };
 }
 
