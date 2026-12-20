@@ -214,7 +214,7 @@
         <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
       </div>
       <div class="actions">
-        <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener">Buy Pro Agency License — $149</a>
+        <a class="btn btn-primary" href="#pricing">Request 5-Site Audit &amp; Fix Pack — $349</a>
         <a class="btn btn-outline" href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener">Read Source on GitHub</a>
       </div>
     </section>
@@ -288,33 +288,46 @@
     </section>
 
     <section id="pricing" class="block" aria-labelledby="pricing-heading">
-      <h2 id="pricing-heading">Open-Core Licensing</h2>
-      <p class="sec-intro">Use the core CLI for free under MIT, or unlock multi-client batch scanning and white-label agency reports with a one-time Pro license key.</p>
+      <h2 id="pricing-heading">Services &amp; Upcoming Monitoring</h2>
+      <p class="sec-intro">The CLI is 100% free and open source (MIT). For agencies that want verified 5-site evidence reports and ready-to-merge fixes in 48h, book the flat-rate audit pack below.</p>
       <div class="pricing-grid">
         <div class="tier">
           <div class="tier-label">MIT Open Source</div>
-          <h3>GateScan Core</h3>
+          <h3>GateScan CLI</h3>
           <div class="amount">$0 <span>forever</span></div>
           <ul>
-            <li>Single-URL &amp; local file CLI scanner</li>
-            <li>Public GitHub Actions PR gate</li>
+            <li>Static HTTP header &amp; HTML markup scanner</li>
+            <li>GitHub Actions PR gate (<code>action.yml</code>)</li>
             <li>Terminal, JSON, Markdown &amp; HTML output</li>
             <li>Built-in GTM &amp; WCAG code patch snippets</li>
           </ul>
           <a class="btn btn-outline" href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener" style="text-align:center;">View on GitHub</a>
         </div>
 
-        <div class="tier featured">
-          <div class="tier-label">Commercial Agency License</div>
-          <h3>GateScan Pro</h3>
-          <div class="amount">$149 <span>one-time · v0.x &amp; v1.x</span></div>
+        <div class="tier featured" id="audit-request">
+          <div class="tier-label">Primary Offer · 48h Delivery</div>
+          <h3>5-Site Agency Audit &amp; Fix Pack</h3>
+          <div class="amount">$349 <span>one-time</span></div>
           <ul>
-            <li>Instant license key (<code>GSCAN-...</code>) via Polar</li>
-            <li>Batch scan entire client rosters (<code>--urls clients.txt</code>)</li>
-            <li>White-label HTML reports (<code>--brand "Your Agency"</code>)</li>
-            <li>Private CI repositories &amp; up to 10 activations</li>
+            <li>Manual + automated verification across 5 client URLs</li>
+            <li>Private, white-label HTML/PDF evidence reports</li>
+            <li>Copy-paste GTM Consent Mode v2 &amp; WCAG 2.2 patches</li>
+            <li>Technical evidence &amp; fixes only — not legal advice</li>
           </ul>
-          <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener" style="text-align:center;">Buy Pro License on Polar →</a>
+          <a class="btn btn-primary" href="https://github.com/hestayn/gatescan/issues/new?title=5-Site+Audit+Request&amp;body=Agency+Name:%0AContact+Email:%0A5+URLs+(or+send+privately+after+reply):" target="_blank" rel="noopener" style="text-align:center;">Request 5-Site Audit ($349) →</a>
+        </div>
+
+        <div class="tier">
+          <div class="tier-label">Coming Soon · Waitlist</div>
+          <h3>Pro &amp; Agency Monitoring</h3>
+          <div class="amount">$49–$149 <span>/mo</span></div>
+          <ul>
+            <li><strong>Pro ($49/mo):</strong> 3 domains, weekly automated alerts</li>
+            <li><strong>Agency ($149/mo):</strong> 25 domains, white-label reports</li>
+            <li>Headless JS + pre-consent network checks (planned)</li>
+            <li>Join the waitlist — no payment required yet</li>
+          </ul>
+          <a class="btn btn-outline" href="https://github.com/hestayn/gatescan/issues/new?title=Monitoring+Waitlist&amp;body=Plan+(Pro+%2449+or+Agency+%24149):%0AContact+Email:%0ADomain+Count:" target="_blank" rel="noopener" style="text-align:center;">Join Waitlist</a>
         </div>
       </div>
     </section>
@@ -323,11 +336,11 @@
       <h2 id="faq-heading">Frequently Asked Questions</h2>
       <div class="faq-item">
         <h3>Does GateScan send client URLs or HTML to your servers?</h3>
-        <p>No. GateScan runs 100% locally on your machine or inside your own GitHub Actions runner with zero external telemetry or cloud lock-in.</p>
+        <p>No. The open-source CLI runs 100% locally on your machine or inside your own GitHub Actions runner with zero external telemetry.</p>
       </div>
       <div class="faq-item">
-        <h3>What is the difference between Core ($0) and Pro ($149)?</h3>
-        <p>Core (MIT) scans single URLs and public repositories. Pro is a one-time commercial agency license (covering all v0.x and v1.x releases) that unlocks multi-client batch scanning (<code>--urls</code>), white-label HTML reports (<code>--brand</code>), and private CI usage.</p>
+        <h3>What does the static CLI catch vs. the $349 5-Site Audit?</h3>
+        <p>The free CLI checks static HTTP headers and initial HTML only (tags loaded dynamically via JavaScript require a browser pass). The $349 5-Site Audit combines automated scanning with manual browser DevTools verification and tailored code patches.</p>
       </div>
       <div class="faq-item">
         <h3>Is this an accessibility overlay or legal advice?</h3>

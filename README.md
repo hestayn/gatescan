@@ -24,7 +24,8 @@ All source code in this repository is open source under the MIT License. Multi-c
 ```bash
 GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx github:hestayn/gatescan --urls clients.txt --out-dir ./reports --brand "Your Agency"
 ```
-- **Need turnkey agency audit, white-label setup, or remediation support?** We offer paid agency audit & integration services (see [hestayn.github.io/gatescan](https://hestayn.github.io/gatescan/)).
+- **Primary Paid Offer — $349 5-Site Agency Audit & Fix Pack (48h delivery):** Manual browser DevTools verification + private white-label HTML/PDF evidence reports + copy-paste GTM Consent Mode v2 & WCAG 2.2 patches for 5 client sites.
+- **Upcoming Subscriptions (Waitlist):** Pro (`$49/mo`, 3 domains) & Agency (`$149/mo`, 25 domains) weekly monitoring — see [hestayn.github.io/gatescan](https://hestayn.github.io/gatescan/#pricing).
 - **Batch CI exit codes:** With `--fail-on critical` or `--fail-on high`, unreachable/failed URLs also fail the run (exit code `1`) and a scan/error summary is printed at the end. With `--fail-on none`, the exit code remains `0`.
 - **Report filenames:** Slugs combine hostname and path (e.g. `site_com_checkout.html`), capped at 80 characters, with `-2`, `-3`, etc. appended on collisions.
 
