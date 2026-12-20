@@ -1,7 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeHtml } from '../src/scanner.js';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { analyzeHtml, scanUrl } from '../src/scanner.js';
 import { formatHtml } from '../src/reporters.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CLI_PATH = path.resolve(__dirname, '../bin/gatescan.js');
+
+function runCli(args, env = {}) {
+  const cleanEnv = { ...process.env, ...env };
+  if (!('GATESCAN_LICENSE_KEY' in env)) delete cleanEnv.GATESCAN_LICENSE_KEY;
+  return spawnSync(process.execPath, [CLI_PATH, ...args], {
+    encoding: 'utf8',
+    env: cleanEnv
+  });
+}
+
+function runCliAsync(args, env = {}) {
+  const cleanEnv = { ...process.env, ...env };
+  if (!('GATESCAN_LICENSE_KEY' in env)) delete cleanEnv.GATESCAN_LICENSE_KEY;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI_PATH, ...args], { env: cleanEnv });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('error', reject);
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+function startMockServer(handler) {
+  return new Promise((resolve) => {
+    const server = http.createServer(handler);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
 
 test('detects pre-consent Meta Pixel, ungated GTM, tracking cookies, and WCAG 2.2 failures', () => {
   const dirtyHtml = `<!DOCTYPE html>
@@ -92,4 +134,136 @@ test('does not confuse data-alt with real alt attribute', () => {
   const html = '<html lang="en"><head><title>T</title></head><body><main><h1>Hi</h1><img src="/a.jpg" data-alt="fake"></main></body></html>';
   const res = analyzeHtml({ url: 'https://test.eu', html });
   assert.ok(res.findings.some((f) => f.id === 'WCAG-1.1.1-IMG-ALT'));
+});
+
+test('CLI argument validation exits with code 2 on invalid or missing flags', () => {
+  assert.equal(runCli(['--unknown-flag']).status, 2);
+  assert.equal(runCli(['https://example.com', '--format', 'xml']).status, 2);
+  assert.equal(runCli(['https://example.com', '--fail-on', 'medium']).status, 2);
+  assert.equal(runCli(['https://example.com', '--format']).status, 2);
+  assert.equal(runCli(['--file']).status, 2);
+});
+
+test('CLI rejects --brand without a Pro license key', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatescan-brand-'));
+  const htmlFile = path.join(tmpDir, 'clean.html');
+  fs.writeFileSync(htmlFile, '<html lang="en"><head><title>OK</title></head><body><main><h1>Hi</h1></main></body></html>');
+  try {
+    const res = runCli(['--file', htmlFile, '--format', 'html', '--brand', 'Acme Agency']);
+    assert.equal(res.status, 2);
+    assert.match(res.stderr, /license key/i);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('CLI --fail-on critical and high exit with code 1 appropriately', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatescan-failon-'));
+  const criticalFile = path.join(tmpDir, 'crit.html');
+  const highOnlyFile = path.join(tmpDir, 'high.html');
+  fs.writeFileSync(criticalFile, '<html lang="en"><head><title>C</title><script>fbq("init","1");</script></head><body><main><h1>Hi</h1></main></body></html>');
+  fs.writeFileSync(highOnlyFile, '<html><head><title>H</title></head><body><main><h1>Hi</h1></main></body></html>');
+  try {
+    assert.equal(runCli(['--file', criticalFile, '--fail-on', 'critical']).status, 1);
+    assert.equal(runCli(['--file', highOnlyFile, '--fail-on', 'critical']).status, 0);
+    assert.equal(runCli(['--file', highOnlyFile, '--fail-on', 'high']).status, 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('scanUrl detects pre-consent Set-Cookie headers and enforces network safety limits', async () => {
+  const { server, baseUrl } = await startMockServer((req, res) => {
+    if (req.url === '/cookies') {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Set-Cookie': ['_ga=GA1.2.12345; Path=/', '_fbp=fb.1.99999; Path=/']
+      });
+      res.end('<html lang="en"><head><title>Cookie Test</title></head><body><main><h1>Hi</h1></main></body></html>');
+    } else if (req.url === '/loop-a') {
+      res.writeHead(302, { Location: '/loop-b' });
+      res.end();
+    } else if (req.url === '/loop-b') {
+      res.writeHead(302, { Location: '/loop-a' });
+      res.end();
+    } else if (req.url === '/big') {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('a'.repeat(4096));
+    } else {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+
+  try {
+    const cookieRes = await scanUrl(`${baseUrl}/cookies`);
+    const ids = cookieRes.findings.map((f) => f.id);
+    assert.ok(ids.includes('GDPR-COOKIE-_GA'));
+    assert.ok(ids.includes('GDPR-COOKIE-_FBP'));
+
+    await assert.rejects(() => scanUrl('file:///etc/passwd'), /Unsupported protocol/i);
+    await assert.rejects(() => scanUrl('ftp://example.com/file'), /Unsupported protocol/i);
+    await assert.rejects(() => scanUrl(`${baseUrl}/loop-a`), /Redirect loop/i);
+    await assert.rejects(() => scanUrl(`${baseUrl}/big`, { maxBytes: 1024 }), /exceeds limit/i);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('CLI --urls batch mode handles distinct path slugs, collisions, and error exit codes', async () => {
+  const { server, baseUrl } = await startMockServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<html lang="en"><head><title>Page ${req.url}</title></head><body><main><h1>${req.url}</h1></main></body></html>`);
+  });
+
+  // Allocate a closed port for a deterministic unreachable URL
+  const closedPort = await new Promise((resolve) => {
+    const s = http.createServer();
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gatescan-batch-'));
+  const outDir = path.join(tmpDir, 'reports');
+  const urlsFile = path.join(tmpDir, 'urls.txt');
+  const proKey = 'GSCAN-TESTKEY1234';
+
+  try {
+    // 1. Distinct paths + duplicate collision + long path truncation
+    const longPath = '/very/long/' + 'segment_'.repeat(15) + 'end';
+    fs.writeFileSync(urlsFile, [
+      `${baseUrl}/a`,
+      `${baseUrl}/b`,
+      `${baseUrl}/a`,
+      `${baseUrl}${longPath}`
+    ].join('\n'));
+
+    const okRun = await runCliAsync(['--urls', urlsFile, '--out-dir', outDir, '--fail-on', 'critical'], { GATESCAN_LICENSE_KEY: proKey });
+    assert.equal(okRun.status, 0);
+    assert.match(okRun.stdout, /Summary: 4 scanned, 0 error\(s\)/);
+
+    const files = fs.readdirSync(outDir).sort();
+    assert.equal(files.length, 4);
+    assert.ok(files.includes('127_0_0_1_a.html'));
+    assert.ok(files.includes('127_0_0_1_b.html'));
+    assert.ok(files.includes('127_0_0_1_a-2.html'));
+    assert.ok(files.every((f) => f.replace(/\.html$/, '').length <= 80));
+
+    // 2. Unreachable URL: fails with --fail-on critical, succeeds with --fail-on none
+    const errUrlsFile = path.join(tmpDir, 'urls-err.txt');
+    fs.writeFileSync(errUrlsFile, `${baseUrl}/a\nhttp://127.0.0.1:${closedPort}/down\n`);
+
+    const failRun = await runCliAsync(['--urls', errUrlsFile, '--fail-on', 'critical'], { GATESCAN_LICENSE_KEY: proKey });
+    assert.equal(failRun.status, 1);
+    assert.match(failRun.stdout, /Summary: 1 scanned, 1 error\(s\)/);
+
+    const noneRun = await runCliAsync(['--urls', errUrlsFile, '--fail-on', 'none'], { GATESCAN_LICENSE_KEY: proKey });
+    assert.equal(noneRun.status, 0);
+    assert.match(noneRun.stdout, /Summary: 1 scanned, 1 error\(s\)/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await new Promise((r) => server.close(r));
+  }
 });
