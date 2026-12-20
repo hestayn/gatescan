@@ -19,6 +19,7 @@ npx gatescan https://example.com --format markdown --fail-on critical
 
 ## Pro Agency Mode (Commercial License Key)
 Unlock multi-client batch scanning (`--urls`) and white-label HTML agency reports (`--brand`):
+- **Get Commercial Agency License ($149 one-time, instant key):** [Buy on Polar](https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt)
 ```bash
 GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx gatescan --urls clients.txt --out-dir ./reports --brand "Your Agency"
 ```
