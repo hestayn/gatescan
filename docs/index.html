@@ -3,63 +3,236 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GateScan — EAA/WCAG 2.2 & Pre-Consent Pixel Compliance Engine</title>
+  <title>GateScan — EAA/WCAG 2.2 &amp; Pre-Consent Pixel Scanner</title>
+  <meta name="description" content="Zero-dependency Node.js CLI and GitHub Action for detecting pre-consent tracking leaks and EAA/WCAG 2.2 accessibility regressions with copy-paste code patches.">
   <style>
-    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #3b82f6; --green: #10b981; --red: #ef4444; --amber: #f59e0b; }
+    :root {
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #e5e7eb;
+      --ink: #1f2937;
+      --ink-strong: #111827;
+      --muted: #6b7280;
+      --accent: #006d87;
+      --accent-hover: #00556a;
+      --code-bg: #f3f4f6;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-    a { color: #60a5fa; }
-    :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-    .skip-link { position: absolute; left: -999px; top: 0; background: var(--accent); color: #fff; padding: 8px 14px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Open Sans", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 {
+      font-family: Georgia, "Lora", "Times New Roman", serif;
+      color: var(--ink-strong);
+      letter-spacing: -0.015em;
+      font-weight: 700;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 0;
+      background: var(--ink-strong); color: #fff; padding: 8px 14px; font-size: 0.9rem;
+    }
     .skip-link:focus { left: 12px; top: 12px; z-index: 100; }
-    .container { max-width: 1000px; margin: 0 auto; padding: 24px 20px; }
-    nav { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
-    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .pill { font-size: 0.78rem; background: #1e3a8a; color: #bfdbfe; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
-    .hero { padding: 48px 0 32px; }
-    h1 { font-size: 2.3rem; line-height: 1.15; margin: 12px 0 16px; max-width: 760px; }
-    .lead { color: var(--muted); font-size: 1.1rem; max-width: 680px; }
-    .cli-box { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; font-family: ui-monospace, Menlo, monospace; font-size: 0.95rem; color: #a7f3d0; margin: 24px 0; overflow-x: auto; }
-    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
-    .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; font-size: 0.95rem; }
+
+    .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
+
+    /* Top Bar */
+    header.topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .site-name {
+      font-family: Georgia, "Lora", serif;
+      font-size: 1.15rem; font-weight: 700; color: var(--ink-strong);
+      text-decoration: none;
+    }
+    .site-name span {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem; font-weight: 500; color: var(--muted);
+      margin-left: 6px;
+    }
+    nav.topnav { display: flex; gap: 22px; font-size: 0.92rem; }
+    nav.topnav a { color: var(--ink); font-weight: 500; }
+    nav.topnav a:hover { color: var(--accent); text-decoration: none; }
+
+    /* Hero */
+    .hero { padding: 56px 0 40px; border-bottom: 1px solid var(--border); }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .hero h1 { font-size: 2.35rem; line-height: 1.2; margin: 0 0 18px; }
+    .hero p.subtitle {
+      font-size: 1.1rem; color: #4b5563; margin: 0 0 28px; max-width: 680px;
+    }
+    .cmd {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem; color: var(--ink-strong); overflow-x: auto;
+    }
+    .cmd code { white-space: nowrap; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .btn {
+      display: inline-block; padding: 11px 20px; border-radius: 6px;
+      font-size: 0.94rem; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+      text-decoration: none; transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 32px 0; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .card h2, .card h3 { margin-top: 0; }
-    .price { font-size: 1.9rem; font-weight: 800; margin: 8px 0; }
-    .demo-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin: 32px 0; }
-    textarea { width: 100%; min-height: 130px; background: #020617; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
-    .result-item { background: #020617; border-left: 4px solid var(--red); padding: 12px 14px; border-radius: 6px; margin-top: 10px; font-size: 0.9rem; }
-    .result-item.high { border-left-color: var(--amber); }
-    .result-item.pass { border-left-color: var(--green); }
-    footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20px; color: var(--muted); font-size: 0.85rem; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-outline { background: var(--bg); color: var(--ink-strong); border-color: #d1d5db; }
+    .btn-outline:hover { background: var(--surface); }
+
+    /* Sections */
+    section.block { padding: 44px 0; border-bottom: 1px solid var(--border); }
+    section.block h2 { font-size: 1.55rem; margin: 0 0 12px; }
+    section.block p.sec-intro { color: var(--muted); margin: 0 0 24px; }
+
+    /* Two-column editorial list */
+    .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px; }
+    .check-col h3 { font-size: 1.08rem; margin: 0 0 10px; }
+    .check-col ul { margin: 0; padding-left: 18px; color: #374151; }
+    .check-col li { margin-bottom: 6px; font-size: 0.95rem; }
+
+    /* Interactive Demo */
+    .demo-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 20px;
+    }
+    .demo-panel label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; color: var(--ink-strong); }
+    textarea {
+      width: 100%; min-height: 145px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem; line-height: 1.5; color: var(--ink-strong);
+      background: var(--bg); border: 1px solid #d1d5db; border-radius: 6px; resize: vertical;
+    }
+    .finding {
+      margin-top: 10px; padding: 10px 14px; border-radius: 6px;
+      border: 1px solid var(--border); font-size: 0.9rem;
+    }
+    .finding.crit { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+    .finding.high { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+    .finding.pass { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+
+    /* Code block */
+    pre.codeblock {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 16px; overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.87rem; line-height: 1.55; color: var(--ink-strong); margin: 0;
+    }
+
+    /* Pricing table — clean editorial cards */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+    .tier {
+      border: 1px solid var(--border); border-radius: 8px; padding: 24px;
+      background: var(--bg); display: flex; flex-direction: column;
+    }
+    .tier.featured { border-color: var(--accent); background: #fbfdfe; }
+    .tier-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--accent); font-weight: 600; margin-bottom: 6px;
+    }
+    .tier h3 { margin: 0 0 8px; font-size: 1.25rem; }
+    .tier .amount {
+      font-family: Georgia, "Lora", serif;
+      font-size: 2rem; font-weight: 700; color: var(--ink-strong); margin: 6px 0 12px;
+    }
+    .tier .amount span { font-family: inherit; font-size: 0.92rem; font-weight: 400; color: var(--muted); }
+    .tier ul { margin: 0 0 22px; padding-left: 18px; color: #374151; font-size: 0.93rem; flex-grow: 1; }
+    .tier li { margin-bottom: 6px; }
+
+    /* Footer */
+    footer {
+      padding: 36px 0 48px; color: var(--muted); font-size: 0.86rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="container">
-    <nav aria-label="Primary">
-      <div class="brand">GateScan <span class="pill">Open-Core v0.2</span></div>
-      <div><a href="#demo">Live Demo</a> · <a href="#pricing">Pricing</a> · <a href="#ci">GitHub Action</a></div>
-    </nav>
 
-    <main id="main-content">
-      <section class="hero">
-        <span class="pill">Not an Overlay · Not Legal Advice · Developer Evidence Engine</span>
-        <h1>Catch Pre-Consent Pixel Leaks &amp; EAA/WCAG 2.2 Failures Before Shipping.</h1>
-        <p class="lead">Overlays don't protect against EU Accessibility Act (EAA) or GDPR audits. GateScan runs in your terminal or GitHub Actions to detect ungated Meta/GTM/TikTok trackers and WCAG 2.2 regressions—with copy-paste code patches.</p>
-        <div class="cli-box">$ npx gatescan https://your-client-store.eu --format html --out audit.html</div>
-        <div class="cta-row">
-          <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener">Get Agency Software License ($149)</a>
-          <a class="btn btn-secondary" href="#demo">Test HTML Snippet Now</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="site-name" href="./">GateScan <span>v0.2.0</span></a>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#checks">What It Checks</a>
+        <a href="#demo">Try Locally</a>
+        <a href="#ci">CI Action</a>
+        <a href="#pricing">License</a>
+        <a href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Open-Core CLI &amp; GitHub Action · Zero Dependencies</div>
+      <h1>Catch pre-consent pixel leaks and EAA/WCAG 2.2 regressions in CI.</h1>
+      <p class="subtitle">
+        Accessibility overlays do not fix source markup, and consent banners often fail silently while GTM or Meta Pixel still fire on load. GateScan inspects HTTP headers and HTML locally or in your GitHub runner and outputs copy-paste code patches.
+      </p>
+      <div class="cmd">
+        <code>npx github:hestayn/gatescan https://your-site.eu --format html --out audit.html</code>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener">Buy Pro Agency License — $149</a>
+        <a class="btn btn-outline" href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener">Read Source on GitHub</a>
+      </div>
+    </section>
+
+    <section id="checks" class="block">
+      <h2>Two compliance checks, zero third-party telemetry</h2>
+      <p class="sec-intro">Runs in under a second on Node.js 18+ with zero external runtime packages. Nothing is sent to our servers.</p>
+      <div class="checks">
+        <div class="check-col">
+          <h3>Pre-Consent Privacy (GDPR / ePrivacy)</h3>
+          <ul>
+            <li>Detects non-essential <code>Set-Cookie</code> headers (<code>_ga</code>, <code>_fbp</code>, <code>_ttp</code>, <code>hubspotutk</code>) on initial unconsented GET.</li>
+            <li>Flags GTM &amp; <code>gtag.js</code> loading before Google Consent Mode v2 <code>default: denied</code>.</li>
+            <li>Catches ungated Meta, TikTok, Hotjar, Clarity, LinkedIn, and HubSpot scripts.</li>
+            <li>Outputs copy-paste Consent Mode v2 &amp; CMP script-gating snippets.</li>
+          </ul>
         </div>
-      </section>
+        <div class="check-col">
+          <h3>EAA / WCAG 2.2 Technical Markup</h3>
+          <ul>
+            <li>Checks <code>&lt;html lang&gt;</code>, document <code>&lt;title&gt;</code>, and viewport pinch-to-zoom locks.</li>
+            <li>Flags missing <code>alt</code> attributes, unlabeled form inputs, and icon-only buttons/links.</li>
+            <li>Audits heading hierarchy, <code>&lt;main&gt;</code> landmarks, and stripped focus outlines.</li>
+            <li>Exports terminal, JSON, GitHub PR Markdown, or standalone HTML reports.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
 
-      <section id="demo" class="demo-box" aria-labelledby="demo-heading">
-        <h2 id="demo-heading">Instant Browser Evidence Check (0 Backend Cost)</h2>
-        <p style="color:var(--muted);margin-top:0;">Paste any page HTML snippet below to test GateScan's static Pre-Consent + EAA ruleset locally in your browser.</p>
-        <label for="html-input" style="display:block;font-weight:600;margin-bottom:6px;">Page HTML to inspect</label>
+    <section id="demo" class="block" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Test a snippet in your browser</h2>
+      <p class="sec-intro">Static check executed client-side in this page—no backend call.</p>
+      <div class="demo-panel">
+        <label for="html-input">Sample HTML to inspect</label>
         <textarea id="html-input">&lt;html&gt;
 &lt;head&gt;
   &lt;meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"&gt;
@@ -71,55 +244,59 @@
   &lt;input type="email" placeholder="Work email"&gt;
 &lt;/body&gt;
 &lt;/html&gt;</textarea>
-        <div class="cta-row">
-          <button type="button" class="btn btn-primary" id="run-scan">Run Instant Scan</button>
+        <div class="actions" style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="run-scan">Run Check</button>
         </div>
-        <div id="scan-output" aria-live="polite" style="margin-top:16px;"></div>
-      </section>
+        <div id="scan-output" aria-live="polite" style="margin-top:14px;"></div>
+      </div>
+    </section>
 
-      <section id="ci" class="card">
-        <h2>Zero-Config GitHub Action (PR Gate)</h2>
-        <p style="color:var(--muted);">Runs directly on your own GitHub Actions runner—zero third-party data retention.</p>
-        <div class="cli-box">- uses: hestayn/gatescan@v0.2.0
+    <section id="ci" class="block">
+      <h2>Add to GitHub Actions</h2>
+      <p class="sec-intro">Fails pull requests on critical compliance regressions and posts a Markdown summary directly to the PR.</p>
+      <pre class="codeblock">- uses: hestayn/gatescan@v0.2.0
   with:
-    url: https://staging.your-app.eu
-    fail-on: critical</div>
-      </section>
+    url: https://staging.your-store.eu
+    fail-on: critical</pre>
+    </section>
 
-      <section id="pricing" aria-labelledby="pricing-heading">
-        <h2 id="pricing-heading">Simple Pricing for Developers &amp; Agencies</h2>
-        <div class="grid">
-          <div class="card">
-            <h3>Open-Source CLI</h3>
-            <div class="price">$0</div>
-            <p style="color:var(--muted);">MIT-licensed CLI &amp; public GitHub Action. Unlimited local scans.</p>
-            <ul>
-              <li>Pre-Consent Pixel &amp; Cookie Header checks</li>
-              <li>EAA / WCAG 2.2 static audit + patches</li>
-              <li>Terminal, JSON, Markdown &amp; HTML output</li>
-            </ul>
-          </div>
-          <div class="card" style="border-color: var(--accent);">
-            <span class="pill">Commercial Software License</span>
-            <h3 style="margin-top:10px;">GateScan Pro — Agency License</h3>
-            <div class="price">$149 <span style="font-size:0.9rem;color:var(--muted);">one-time (v1.x)</span></div>
-            <p style="color:var(--muted);">Standalone CLI &amp; GitHub Action commercial license for agencies: unlimited client scans, white-label HTML report templates, private repo CI usage, and full GTM Consent Mode v2 + WCAG 2.2 patch library. Instant license key delivery.</p>
-            <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener" style="width:100%;text-align:center;">Get Pro License ($149) →</a>
-          </div>
-          <div class="card">
-            <h3>Team / CI Subscription</h3>
-            <div class="price">$49 <span style="font-size:0.9rem;color:var(--muted);">/mo</span></div>
-            <p style="color:var(--muted);">Automated weekly CI rule updates, priority rule packs (EAA + GDPR trackers), and multi-seat team license key.</p>
-            <a class="btn btn-secondary" href="#contact-checkout" style="width:100%;text-align:center;">Join Pro Team Waitlist</a>
-          </div>
+    <section id="pricing" class="block" aria-labelledby="pricing-heading">
+      <h2 id="pricing-heading">Open-Core Licensing</h2>
+      <p class="sec-intro">Use the core CLI for free under MIT, or unlock multi-client batch scanning and white-label agency reports with a one-time Pro license key.</p>
+      <div class="pricing-grid">
+        <div class="tier">
+          <div class="tier-label">MIT Open Source</div>
+          <h3>GateScan Core</h3>
+          <div class="amount">$0 <span>forever</span></div>
+          <ul>
+            <li>Single-URL &amp; local file CLI scanner</li>
+            <li>Public GitHub Actions PR gate</li>
+            <li>Terminal, JSON, Markdown &amp; HTML output</li>
+            <li>Built-in GTM &amp; WCAG code patch snippets</li>
+          </ul>
+          <a class="btn btn-outline" href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener" style="text-align:center;">View on GitHub</a>
         </div>
-      </section>
-    </main>
 
-    <footer id="contact-checkout">
-      GateScan provides technical evidence scanning and developer code patches only—not legal advice. Built as a zero-dependency open-core tool.
-    </footer>
-  </div>
+        <div class="tier featured">
+          <div class="tier-label">Commercial Agency License</div>
+          <h3>GateScan Pro (v1.x)</h3>
+          <div class="amount">$149 <span>one-time</span></div>
+          <ul>
+            <li>Instant license key (<code>GSCAN-...</code>) via Polar</li>
+            <li>Batch scan entire client rosters (<code>--urls clients.txt</code>)</li>
+            <li>White-label HTML reports (<code>--brand "Your Agency"</code>)</li>
+            <li>Private CI repositories &amp; up to 10 activations</li>
+          </ul>
+          <a class="btn btn-primary" href="https://buy.polar.sh/polar_cl_UnnXVDMSLJcDLG05VYLn3fthikICaekGyyBc54RMhvt" target="_blank" rel="noopener" style="text-align:center;">Buy Pro License on Polar →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div>GateScan provides automated technical evidence scanning and code patches only — not legal advice.</div>
+    <div><a href="https://github.com/hestayn/gatescan" target="_blank" rel="noopener">GitHub</a> · <a href="https://hestayn.github.io/" target="_blank" rel="noopener">Built by Enes Karaman</a></div>
+  </footer>
 
   <script>
     document.getElementById('run-scan').addEventListener('click', () => {
@@ -127,27 +304,27 @@
       const out = document.getElementById('scan-output');
       const issues = [];
       if (/googletagmanager\.com\/gtm\.js/i.test(html) && !/gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i.test(html)) {
-        issues.push({ sev: 'CRITICAL', msg: 'GDPR-PRECONSENT-GTM: GTM loads without Google Consent Mode v2 default-denied block.' });
+        issues.push({ sev: 'crit', label: 'CRITICAL', msg: 'GDPR-PRECONSENT-GTM — GTM loads before Google Consent Mode v2 default-denied.' });
       }
       if (/fbq\s*\(\s*['"]init['"]|fbevents\.js/i.test(html) && !/type\s*=\s*['"]text\/plain['"]/i.test(html)) {
-        issues.push({ sev: 'CRITICAL', msg: 'GDPR-PRECONSENT-META: Meta Pixel executes ungated before user consent.' });
+        issues.push({ sev: 'crit', label: 'CRITICAL', msg: 'GDPR-PRECONSENT-META — Meta Pixel executes ungated before user consent.' });
       }
       if (/user-scalable\s*=\s*(no|0)/i.test(html)) {
-        issues.push({ sev: 'CRITICAL', msg: 'WCAG-1.4.4-ZOOM: Viewport meta disables pinch-to-zoom.' });
+        issues.push({ sev: 'crit', label: 'CRITICAL', msg: 'WCAG-1.4.4-ZOOM — Viewport meta disables pinch-to-zoom.' });
       }
       if (!/<html\b[^>]*\blang=/i.test(html)) {
-        issues.push({ sev: 'HIGH', msg: 'WCAG-3.1.1-LANG: Missing <html lang> attribute.' });
+        issues.push({ sev: 'high', label: 'HIGH', msg: 'WCAG-3.1.1-LANG — Missing <html lang> attribute.' });
       }
       if (/<img\b(?![^>]*\balt=)[^>]*>/i.test(html)) {
-        issues.push({ sev: 'HIGH', msg: 'WCAG-1.1.1-IMG-ALT: <img> missing alt attribute.' });
+        issues.push({ sev: 'high', label: 'HIGH', msg: 'WCAG-1.1.1-IMG-ALT — <img> element missing alt attribute.' });
       }
       if (/<input\b(?![^>]*\b(?:aria-label|aria-labelledby|id)=)[^>]*>/i.test(html)) {
-        issues.push({ sev: 'CRITICAL', msg: 'WCAG-1.3.1-FORM-LABEL: Form input missing accessible label.' });
+        issues.push({ sev: 'crit', label: 'CRITICAL', msg: 'WCAG-1.3.1-FORM-LABEL — Form input missing accessible label.' });
       }
       if (issues.length === 0) {
-        out.innerHTML = '<div class="result-item pass"><strong>PASS:</strong> No static pre-consent or WCAG 2.2 issues detected in this snippet.</div>';
+        out.innerHTML = '<div class="finding pass"><strong>PASS:</strong> No static pre-consent or WCAG 2.2 issues detected.</div>';
       } else {
-        out.innerHTML = issues.map(i => `<div class="result-item ${i.sev === 'HIGH' ? 'high' : ''}"><strong>[${i.sev}]</strong> ${i.msg}</div>`).join('');
+        out.innerHTML = issues.map(i => `<div class="finding ${i.sev}"><strong>[${i.label}]</strong> ${i.msg}</div>`).join('');
       }
     });
   </script>
