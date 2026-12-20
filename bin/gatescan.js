@@ -103,10 +103,13 @@ async function main() {
     if (outDir) fs.mkdirSync(outDir, { recursive: true });
 
     let anyFail = false;
+    let scannedCount = 0;
+    let errorCount = 0;
     for (const u of urls) {
       const normalized = /^https?:\/\//i.test(u) ? u : `https://${u}`;
       try {
         const res = await scanUrl(normalized);
+        scannedCount++;
         const slug = new URL(normalized).hostname.replace(/^www\./, '').replace(/[^a-z0-9]/gi, '_');
         if (outDir) {
           const dest = path.join(outDir, `${slug}.html`);
@@ -116,9 +119,12 @@ async function main() {
         if (failOn === 'critical' && res.counts.critical > 0) anyFail = true;
         if (failOn === 'high' && (res.counts.critical > 0 || res.counts.high > 0)) anyFail = true;
       } catch (err) {
+        errorCount++;
         console.error(`${normalized} | ERROR: ${err.message}`);
+        if (failOn === 'critical' || failOn === 'high') anyFail = true;
       }
     }
+    console.log(`Summary: ${scannedCount} scanned, ${errorCount} error(s)`);
     if (anyFail) process.exit(1);
     return;
   }
