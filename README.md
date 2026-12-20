@@ -17,9 +17,15 @@ npx gatescan https://example.com --format html --out audit-report.html
 npx gatescan https://example.com --format markdown --fail-on critical
 ```
 
+## Pro Agency Mode (Commercial License Key)
+Unlock multi-client batch scanning (`--urls`) and white-label HTML agency reports (`--brand`):
+```bash
+GATESCAN_LICENSE_KEY=GSCAN-XXXX-XXXX npx gatescan --urls clients.txt --out-dir ./reports --brand "Your Agency"
+```
+
 ## GitHub Action
 ```yaml
-- uses: hestayn/gatescan@v0.1.0
+- uses: hestayn/gatescan@v0.2.0
   with:
     url: https://staging.your-site.eu
     fail-on: critical

@@ -1,19 +1,28 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import path from 'node:path';
 import { analyzeHtml, scanUrl } from '../src/scanner.js';
 import { formatTerminal, formatMarkdown, formatHtml } from '../src/reporters.js';
 
+function isValidProKey(key) {
+  return typeof key === 'string' && /^GSCAN-[A-Z0-9-]{8,}$/i.test(key.trim());
+}
+
 function printHelp() {
-  console.log(`GateScan v0.1.0 — EAA/WCAG 2.2 + Pre-Consent Pixel Compliance CLI
+  console.log(`GateScan v0.2.0 — EAA/WCAG 2.2 + Pre-Consent Pixel Compliance CLI
 
 Usage:
   gatescan <url> [options]
   gatescan --file <path.html> [options]
+  gatescan --urls <urls.txt> --out-dir <dir> [options]   (Pro Agency Batch Mode)
 
 Options:
   --format <terminal|json|markdown|html>  Output format (default: terminal)
-  --out <path>                            Write output to file
+  --out <path>                            Write single report to file
+  --out-dir <dir>                         Output directory for --urls batch HTML reports
   --fail-on <critical|high|none>          Exit code 1 threshold for CI (default: none)
+  --license-key <GSCAN-...>               Commercial Pro License Key (or env GATESCAN_LICENSE_KEY)
+  --brand <Agency Name>                   White-label report title/footer (requires Pro license key)
   -h, --help                              Show help
 `);
 }
@@ -27,17 +36,64 @@ async function main() {
 
   let targetUrl = null;
   let filePath = null;
+  let urlsPath = null;
   let format = 'terminal';
   let outPath = null;
+  let outDir = null;
   let failOn = 'none';
+  let licenseKey = process.env.GATESCAN_LICENSE_KEY || null;
+  let brand = null;
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--file') filePath = args[++i];
+    else if (a === '--urls') urlsPath = args[++i];
     else if (a === '--format') format = args[++i];
     else if (a === '--out') outPath = args[++i];
+    else if (a === '--out-dir') outDir = args[++i];
     else if (a === '--fail-on') failOn = args[++i];
+    else if (a === '--license-key') licenseKey = args[++i];
+    else if (a === '--brand') brand = args[++i];
     else if (!a.startsWith('-')) targetUrl = a;
+  }
+
+  const proUnlocked = isValidProKey(licenseKey);
+  if (brand && !proUnlocked) {
+    console.error('Error: --brand white-label reporting requires a GateScan Pro license key (--license-key GSCAN-... or GATESCAN_LICENSE_KEY).');
+    process.exit(2);
+  }
+
+  // Batch Mode (--urls)
+  if (urlsPath) {
+    if (!proUnlocked) {
+      console.error('Error: --urls multi-client batch scanning requires a GateScan Pro license key (--license-key GSCAN-...).');
+      process.exit(2);
+    }
+    const urls = fs.readFileSync(urlsPath, 'utf8')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+    if (outDir) fs.mkdirSync(outDir, { recursive: true });
+
+    let anyFail = false;
+    for (const u of urls) {
+      const normalized = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+      try {
+        const res = await scanUrl(normalized);
+        const slug = new URL(normalized).hostname.replace(/^www\./, '').replace(/[^a-z0-9]/gi, '_');
+        if (outDir) {
+          const dest = path.join(outDir, `${slug}.html`);
+          fs.writeFileSync(dest, formatHtml(res, { brand, whiteLabel: Boolean(brand) }), 'utf8');
+        }
+        console.log(`${normalized} | Score: ${res.score}/100 (${res.grade}) | C:${res.counts.critical} H:${res.counts.high} M:${res.counts.medium}`);
+        if (failOn === 'critical' && res.counts.critical > 0) anyFail = true;
+        if (failOn === 'high' && (res.counts.critical > 0 || res.counts.high > 0)) anyFail = true;
+      } catch (err) {
+        console.error(`${normalized} | ERROR: ${err.message}`);
+      }
+    }
+    if (anyFail) process.exit(1);
+    return;
   }
 
   let result;
@@ -48,14 +104,14 @@ async function main() {
     const normalized = /^https?:\/\//i.test(targetUrl) ? targetUrl : `https://${targetUrl}`;
     result = await scanUrl(normalized);
   } else {
-    console.error('Error: Provide a URL or --file <path.html>');
+    console.error('Error: Provide a URL, --file <path.html>, or --urls <urls.txt>');
     process.exit(2);
   }
 
   let output;
   if (format === 'json') output = JSON.stringify(result, null, 2);
   else if (format === 'markdown') output = formatMarkdown(result);
-  else if (format === 'html') output = formatHtml(result);
+  else if (format === 'html') output = formatHtml(result, { brand, whiteLabel: Boolean(brand && proUnlocked) });
   else output = formatTerminal(result);
 
   if (outPath) {
