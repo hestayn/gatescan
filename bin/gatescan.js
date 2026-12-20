@@ -8,6 +8,36 @@ function isValidProKey(key) {
   return typeof key === 'string' && /^GSCAN-[A-Z0-9-]{8,}$/i.test(key.trim());
 }
 
+function buildUniqueSlug(rawUrl, usedSlugs, maxLen = 80) {
+  const parsed = new URL(rawUrl);
+  const host = parsed.hostname.replace(/^www\./i, '');
+  const pathPart = parsed.pathname.replace(/^\/+|\/+$/g, '');
+  const raw = pathPart ? `${host}_${pathPart}` : host;
+  let base = raw
+    .replace(/[^a-z0-9]+/gi, '_')
+    .replace(/^_+|_+$/g, '')
+    .toLowerCase();
+  if (!base) base = 'report';
+  if (base.length > maxLen) {
+    base = base.slice(0, maxLen).replace(/_+$/, '') || 'report';
+  }
+  if (!usedSlugs.has(base)) {
+    usedSlugs.add(base);
+    return base;
+  }
+  let counter = 2;
+  while (true) {
+    const suffix = `-${counter}`;
+    const trimmedBase = base.slice(0, Math.max(1, maxLen - suffix.length)).replace(/_+$/, '') || 'report';
+    const candidate = `${trimmedBase}${suffix}`;
+    if (!usedSlugs.has(candidate)) {
+      usedSlugs.add(candidate);
+      return candidate;
+    }
+    counter++;
+  }
+}
+
 function printHelp() {
   console.log(`GateScan v0.2.1 — EAA/WCAG 2.2 + Pre-Consent Pixel Compliance CLI
 
@@ -105,12 +135,13 @@ async function main() {
     let anyFail = false;
     let scannedCount = 0;
     let errorCount = 0;
+    const usedSlugs = new Set();
     for (const u of urls) {
       const normalized = /^https?:\/\//i.test(u) ? u : `https://${u}`;
       try {
         const res = await scanUrl(normalized);
         scannedCount++;
-        const slug = new URL(normalized).hostname.replace(/^www\./, '').replace(/[^a-z0-9]/gi, '_');
+        const slug = buildUniqueSlug(normalized, usedSlugs);
         if (outDir) {
           const dest = path.join(outDir, `${slug}.html`);
           fs.writeFileSync(dest, formatHtml(res, { brand, whiteLabel: Boolean(brand) }), 'utf8');
