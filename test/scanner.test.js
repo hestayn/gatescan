@@ -205,6 +205,10 @@ test('scanUrl detects pre-consent Set-Cookie headers and enforces network safety
     await assert.rejects(() => scanUrl('ftp://example.com/file'), /Unsupported protocol/i);
     await assert.rejects(() => scanUrl(`${baseUrl}/loop-a`), /Redirect loop/i);
     await assert.rejects(() => scanUrl(`${baseUrl}/big`, { maxBytes: 1024 }), /exceeds limit/i);
+    await assert.rejects(() => scanUrl(`${baseUrl}/cookies`, { blockPrivateIps: true }), /Private\/local IP blocked/i);
+    await assert.rejects(() => scanUrl('http://localhost:8080/', { blockPrivateIps: true }), /Private\/local IP blocked/i);
+    await assert.rejects(() => scanUrl('http://169.254.169.254/latest/meta-data/', { blockPrivateIps: true }), /Private\/local IP blocked/i);
+    await assert.rejects(() => scanUrl('http://[::1]:8080/', { blockPrivateIps: true }), /Private\/local IP blocked/i);
   } finally {
     await new Promise((r) => server.close(r));
   }

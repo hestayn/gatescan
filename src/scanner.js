@@ -1,4 +1,6 @@
 // GateScan Core Engine — Zero-Dependency EAA/WCAG 2.2 + Pre-Consent Pixel Compliance Scanner
+import dns from 'node:dns/promises';
+import net from 'node:net';
 
 const TRACKING_COOKIES = [
   { pattern: /^_ga($|_)/i, vendor: 'Google Analytics', category: 'Analytics' },
@@ -395,10 +397,61 @@ async function readBodyWithLimit(res, maxBytes) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export async function scanUrl(url, { timeoutMs = 15000, maxRedirects = 5, maxBytes = 5_000_000 } = {}) {
+function isPrivateIpv4(ip) {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  return false;
+}
+
+function isPrivateIp(ip) {
+  const normalized = ip.toLowerCase().replace(/^\[|\]$/g, '');
+  if (net.isIPv4(normalized)) return isPrivateIpv4(normalized);
+  if (net.isIPv6(normalized)) {
+    if (normalized === '::1' || normalized === '::') return true;
+    if (normalized.startsWith('::ffff:')) {
+      const mapped = normalized.slice(7);
+      if (net.isIPv4(mapped)) return isPrivateIpv4(mapped);
+    }
+    const firstHextet = parseInt(normalized.split(':')[0] || '0', 16);
+    if ((firstHextet & 0xfe00) === 0xfc00) return true; // fc00::/7 (ULA)
+    if ((firstHextet & 0xffc0) === 0xfe80) return true; // fe80::/10 (link-local)
+    return false;
+  }
+  return true;
+}
+
+async function assertNotPrivateHost(urlObj) {
+  const hostname = urlObj.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
+    throw new Error(`Private/local IP blocked: ${hostname}`);
+  }
+  if (net.isIP(hostname)) {
+    if (isPrivateIp(hostname)) {
+      throw new Error(`Private/local IP blocked: ${hostname}`);
+    }
+    return;
+  }
+  const records = await dns.lookup(hostname, { all: true });
+  for (const rec of records) {
+    if (isPrivateIp(rec.address)) {
+      throw new Error(`Private/local IP blocked: ${hostname} -> ${rec.address}`);
+    }
+  }
+}
+
+export async function scanUrl(url, { timeoutMs = 15000, maxRedirects = 5, maxBytes = 5_000_000, blockPrivateIps = false } = {}) {
   let currentUrl = new URL(url);
   if (!['http:', 'https:'].includes(currentUrl.protocol)) {
     throw new Error(`Unsupported protocol: ${currentUrl.protocol}`);
+  }
+  if (blockPrivateIps) {
+    await assertNotPrivateHost(currentUrl);
   }
 
   const controller = new AbortController();
@@ -435,6 +488,9 @@ export async function scanUrl(url, { timeoutMs = 15000, maxRedirects = 5, maxByt
         const nextUrl = new URL(res.headers.get('location'), currentUrl);
         if (!['http:', 'https:'].includes(nextUrl.protocol)) {
           throw new Error(`Unsupported redirect protocol: ${nextUrl.protocol}`);
+        }
+        if (blockPrivateIps) {
+          await assertNotPrivateHost(nextUrl);
         }
         const nextStr = nextUrl.toString();
         if (visited.has(nextStr)) {
