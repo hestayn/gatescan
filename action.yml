@@ -1,0 +1,40 @@
+name: 'GateScan — EAA/WCAG 2.2 & Pre-Consent Pixel Check'
+description: 'Fail PRs on ungated GDPR/ePrivacy tracking pixels and EAA/WCAG 2.2 accessibility regressions with copy-paste code patches.'
+branding:
+  icon: 'shield'
+  color: 'blue'
+inputs:
+  url:
+    description: 'Staging or production URL to scan'
+    required: false
+  file:
+    description: 'Local HTML file path to scan'
+    required: false
+  fail-on:
+    description: 'Severity threshold to fail the check (critical, high, none)'
+    required: false
+    default: 'critical'
+  report-path:
+    description: 'Path to save Markdown report'
+    required: false
+    default: 'gatescan-report.md'
+runs:
+  using: 'composite'
+  steps:
+    - name: Run GateScan
+      shell: bash
+      run: |
+        TARGET_ARGS=""
+        if [ -n "${{ inputs.file }}" ]; then
+          TARGET_ARGS="--file ${{ inputs.file }}"
+        elif [ -n "${{ inputs.url }}" ]; then
+          TARGET_ARGS="${{ inputs.url }}"
+        else
+          echo "Error: Provide either 'url' or 'file' input."
+          exit 2
+        fi
+        node "${{ github.action_path }}/bin/gatescan.js" $TARGET_ARGS \
+          --format markdown \
+          --out "${{ inputs.report-path }}" \
+          --fail-on "${{ inputs.fail-on }}"
+        cat "${{ inputs.report-path }}" >> "$GITHUB_STEP_SUMMARY"

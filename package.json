@@ -1,0 +1,29 @@
+{
+  "name": "gatescan",
+  "version": "0.1.0",
+  "description": "Zero-dependency EAA/WCAG 2.2 + Pre-Consent Pixel Compliance Engine for developers & agencies. Evidence scanner + copy-paste code patches.",
+  "type": "module",
+  "bin": {
+    "gatescan": "./bin/gatescan.js"
+  },
+  "main": "./src/scanner.js",
+  "scripts": {
+    "test": "node --test test/scanner.test.js"
+  },
+  "keywords": [
+    "eaa",
+    "wcag",
+    "accessibility",
+    "gdpr",
+    "consent-mode",
+    "cookie-scanner",
+    "pre-consent",
+    "compliance",
+    "ci-cd",
+    "github-action"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateScan — EAA/WCAG 2.2 & Pre-Consent Pixel Compliance Engine</title>
+  <style>
+    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --accent: #3b82f6; --green: #10b981; --red: #ef4444; --amber: #f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { color: #60a5fa; }
+    :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+    .skip-link { position: absolute; left: -999px; top: 0; background: var(--accent); color: #fff; padding: 8px 14px; }
+    .skip-link:focus { left: 12px; top: 12px; z-index: 100; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 24px 20px; }
+    nav { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .pill { font-size: 0.78rem; background: #1e3a8a; color: #bfdbfe; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    .hero { padding: 48px 0 32px; }
+    h1 { font-size: 2.3rem; line-height: 1.15; margin: 12px 0 16px; max-width: 760px; }
+    .lead { color: var(--muted); font-size: 1.1rem; max-width: 680px; }
+    .cli-box { background: #020617; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; font-family: ui-monospace, Menlo, monospace; font-size: 0.95rem; color: #a7f3d0; margin: 24px 0; overflow-x: auto; }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 700; text-decoration: none; border: none; cursor: pointer; font-size: 0.95rem; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 32px 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .card h2, .card h3 { margin-top: 0; }
+    .price { font-size: 1.9rem; font-weight: 800; margin: 8px 0; }
+    .demo-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin: 32px 0; }
+    textarea { width: 100%; min-height: 130px; background: #020617; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+    .result-item { background: #020617; border-left: 4px solid var(--red); padding: 12px 14px; border-radius: 6px; margin-top: 10px; font-size: 0.9rem; }
+    .result-item.high { border-left-color: var(--amber); }
+    .result-item.pass { border-left-color: var(--green); }
+    footer { border-top: 1px solid var(--border); margin-top: 48px; padding-top: 20px; color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="container">
+    <nav aria-label="Primary">
+      <div class="brand">GateScan <span class="pill">Open-Core v0.1</span></div>
+      <div><a href="#demo">Live Demo</a> · <a href="#pricing">Pricing</a> · <a href="#ci">GitHub Action</a></div>
+    </nav>
+
+    <main id="main-content">
+      <section class="hero">
+        <span class="pill">Not an Overlay · Not Legal Advice · Developer Evidence Engine</span>
+        <h1>Catch Pre-Consent Pixel Leaks &amp; EAA/WCAG 2.2 Failures Before Shipping.</h1>
+        <p class="lead">Overlays don't protect against EU Accessibility Act (EAA) or GDPR audits. GateScan runs in your terminal or GitHub Actions to detect ungated Meta/GTM/TikTok trackers and WCAG 2.2 regressions—with copy-paste code patches.</p>
+        <div class="cli-box">$ npx gatescan https://your-client-store.eu --format html --out audit.html</div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#pricing">Get 5-Site Agency Audit ($349)</a>
+          <a class="btn btn-secondary" href="#demo">Test HTML Snippet Now</a>
+        </div>
+      </section>
+
+      <section id="demo" class="demo-box" aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Instant Browser Evidence Check (0 Backend Cost)</h2>
+        <p style="color:var(--muted);margin-top:0;">Paste any page HTML snippet below to test GateScan's static Pre-Consent + EAA ruleset locally in your browser.</p>
+        <label for="html-input" style="display:block;font-weight:600;margin-bottom:6px;">Page HTML to inspect</label>
+        <textarea id="html-input">&lt;html&gt;
+&lt;head&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"&gt;
+  &lt;script async src="https://www.googletagmanager.com/gtm.js?id=GTM-DEMO"&gt;&lt;/script&gt;
+  &lt;script&gt;fbq('init', '9999999');&lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;img src="/banner.jpg"&gt;
+  &lt;input type="email" placeholder="Work email"&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea>
+        <div class="cta-row">
+          <button type="button" class="btn btn-primary" id="run-scan">Run Instant Scan</button>
+        </div>
+        <div id="scan-output" aria-live="polite" style="margin-top:16px;"></div>
+      </section>
+
+      <section id="ci" class="card">
+        <h2>Zero-Config GitHub Action (PR Gate)</h2>
+        <p style="color:var(--muted);">Runs directly on your own GitHub Actions runner—zero third-party data retention.</p>
+        <div class="cli-box">- uses: hestayn/gatescan@v0.1.0
+  with:
+    url: https://staging.your-app.eu
+    fail-on: critical</div>
+      </section>
+
+      <section id="pricing" aria-labelledby="pricing-heading">
+        <h2 id="pricing-heading">Simple Pricing for Developers &amp; Agencies</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Open-Source CLI</h3>
+            <div class="price">$0</div>
+            <p style="color:var(--muted);">MIT-licensed CLI &amp; public GitHub Action. Unlimited local scans.</p>
+            <ul>
+              <li>Pre-Consent Pixel &amp; Cookie Header checks</li>
+              <li>EAA / WCAG 2.2 static audit + patches</li>
+              <li>Terminal, JSON, Markdown &amp; HTML output</li>
+            </ul>
+          </div>
+          <div class="card" style="border-color: var(--accent);">
+            <span class="pill">Fastest for EU Agencies</span>
+            <h3 style="margin-top:10px;">5-Site Agency Audit &amp; Fix Pack</h3>
+            <div class="price">$349 <span style="font-size:0.9rem;color:var(--muted);">one-time</span></div>
+            <p style="color:var(--muted);">Full EAA + Pre-Consent evidence report + copy-paste GTM Consent Mode v2 &amp; WCAG patches for 5 client sites in 48h.</p>
+            <a class="btn btn-primary" href="#contact-checkout" style="width:100%;text-align:center;">Order via Polar Checkout (Pending Activation)</a>
+          </div>
+          <div class="card">
+            <h3>Pro / Agency Monitoring</h3>
+            <div class="price">$49–$149 <span style="font-size:0.9rem;color:var(--muted);">/mo</span></div>
+            <p style="color:var(--muted);">Scheduled weekly monitoring for 3–25 client domains, white-label agency reports, private CI repos.</p>
+            <a class="btn btn-secondary" href="#contact-checkout" style="width:100%;text-align:center;">Join Monitoring Waitlist</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="contact-checkout">
+      GateScan provides technical evidence scanning and developer code patches only—not legal advice. Built as a zero-dependency open-core tool.
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('run-scan').addEventListener('click', () => {
+      const html = document.getElementById('html-input').value;
+      const out = document.getElementById('scan-output');
+      const issues = [];
+      if (/googletagmanager\.com\/gtm\.js/i.test(html) && !/gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i.test(html)) {
+        issues.push({ sev: 'CRITICAL', msg: 'GDPR-PRECONSENT-GTM: GTM loads without Google Consent Mode v2 default-denied block.' });
+      }
+      if (/fbq\s*\(\s*['"]init['"]|fbevents\.js/i.test(html) && !/type\s*=\s*['"]text\/plain['"]/i.test(html)) {
+        issues.push({ sev: 'CRITICAL', msg: 'GDPR-PRECONSENT-META: Meta Pixel executes ungated before user consent.' });
+      }
+      if (/user-scalable\s*=\s*(no|0)/i.test(html)) {
+        issues.push({ sev: 'CRITICAL', msg: 'WCAG-1.4.4-ZOOM: Viewport meta disables pinch-to-zoom.' });
+      }
+      if (!/<html\b[^>]*\blang=/i.test(html)) {
+        issues.push({ sev: 'HIGH', msg: 'WCAG-3.1.1-LANG: Missing <html lang> attribute.' });
+      }
+      if (/<img\b(?![^>]*\balt=)[^>]*>/i.test(html)) {
+        issues.push({ sev: 'HIGH', msg: 'WCAG-1.1.1-IMG-ALT: <img> missing alt attribute.' });
+      }
+      if (/<input\b(?![^>]*\b(?:aria-label|aria-labelledby|id)=)[^>]*>/i.test(html)) {
+        issues.push({ sev: 'CRITICAL', msg: 'WCAG-1.3.1-FORM-LABEL: Form input missing accessible label.' });
+      }
+      if (issues.length === 0) {
+        out.innerHTML = '<div class="result-item pass"><strong>PASS:</strong> No static pre-consent or WCAG 2.2 issues detected in this snippet.</div>';
+      } else {
+        out.innerHTML = issues.map(i => `<div class="result-item ${i.sev === 'HIGH' ? 'high' : ''}"><strong>[${i.sev}]</strong> ${i.msg}</div>`).join('');
+      }
+    });
+  </script>
+</body>
+</html>
